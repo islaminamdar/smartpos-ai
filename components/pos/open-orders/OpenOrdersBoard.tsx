@@ -42,6 +42,11 @@ export default function OpenOrdersBoard(props: Props) {
 function Board(props: Props) {
   const state = useOpenOrderCommands(props),
     list = useOpenOrderList(props.branchId, props.deviceId)
+  const [tableSearch, setTableSearch] = useState('')
+  const tableQuery = tableSearch.trim().toLowerCase()
+  const matchesTableSearch = (table: OpenOrderTable) =>
+    table.name.toLowerCase().includes(tableQuery) ||
+    (table.area ?? '').toLowerCase().includes(tableQuery)
   const [view, setView] = useState<'orders' | 'tables' | 'recent'>('orders'),
     [opening, setOpening] = useState(false),
     [error, setError] = useState('')
@@ -253,8 +258,22 @@ function Board(props: Props) {
                     : 'No tables are configured. Ask your manager to add them.'}
                 </p>
               )}
+              {data.tables.length > 0 && (
+                <label>
+                  Find a table
+                  <input
+                    type="search"
+                    value={tableSearch}
+                    onChange={(event) => setTableSearch(event.target.value)}
+                    placeholder="Table name or area"
+                  />
+                </label>
+              )}
+              {tableQuery && !data.tables.some(matchesTableSearch) && (
+                <p role="status">No tables match your search.</p>
+              )}
               <div className={styles.tables}>
-                {data.tables.map((table) => (
+                {data.tables.filter(matchesTableSearch).map((table) => (
                   <article
                     key={table.id}
                     className={`${styles.table} ${!table.active ? styles.inactive : table.occupiedTabId ? styles.occupied : ''}`}
