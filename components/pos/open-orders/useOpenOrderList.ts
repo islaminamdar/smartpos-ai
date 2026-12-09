@@ -17,7 +17,7 @@ export function useOpenOrderList(branchId: string, deviceId: string) {
     currentCursor = useRef<OpenOrderCursor>(null)
   const load = useCallback(
     async (next: OpenOrderCursor = currentCursor.current) => {
-      if (reading.current || held.current) return
+      if (reading.current || held.current || navigator.onLine === false) return
       reading.current = true
       setLoading(true)
       const epoch = ++generation.current,
@@ -71,9 +71,10 @@ export function useOpenOrderList(branchId: string, deviceId: string) {
       setFresh(false)
       setError('Connection lost. Reconnect and refresh saved orders before continuing.')
     }
+    const reconnect = () => void load()
     const timer = window.setInterval(refresh, 10000)
     document.addEventListener('visibilitychange', refresh)
-    window.addEventListener('online', refresh)
+    window.addEventListener('online', reconnect)
     window.addEventListener('offline', offline)
     return () => {
       alive.current = false
@@ -84,7 +85,7 @@ export function useOpenOrderList(branchId: string, deviceId: string) {
       reading.current = false
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
-      window.removeEventListener('online', refresh)
+      window.removeEventListener('online', reconnect)
       window.removeEventListener('offline', offline)
     }
   }, [load])
