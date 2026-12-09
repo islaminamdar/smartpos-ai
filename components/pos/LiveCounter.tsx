@@ -245,6 +245,7 @@ export default function LiveCounter({
   const [barcodeInput, setBarcodeInput] = useState('')
   const barcodeInputRef = useRef<HTMLInputElement>(null)
   const [receiptSearch, setReceiptSearch] = useState('')
+  const [receiptLoading, setReceiptLoading] = useState(true)
   const [receiptLoadError, setReceiptLoadError] = useState('')
   const [category, setCategory] = useState('All')
   const [favouriteIds, setFavouriteIds] = useState<string[]>([])
@@ -718,6 +719,7 @@ export default function LiveCounter({
   }, [refresh])
   const refreshReceiptList = useCallback(
     async (id: string, cursor?: string) => {
+      setReceiptLoading(true)
       setReceiptLoadError('')
       try {
         await loadDocuments(id, cursor)
@@ -727,6 +729,8 @@ export default function LiveCounter({
             ? 'Older receipts could not load. Try again.'
             : 'Receipts could not refresh. Try again.'
         )
+      } finally {
+        setReceiptLoading(false)
       }
     },
     [loadDocuments]
@@ -2477,7 +2481,7 @@ export default function LiveCounter({
                   <div className="lc-section-heading">
                     <h1>Receipts</h1>
                     <button
-                      disabled={busy || !online}
+                      disabled={busy || receiptLoading || !online}
                       onClick={() => void run(() => refreshReceiptList(branchId))}
                     >
                       Refresh
@@ -2515,8 +2519,11 @@ export default function LiveCounter({
                       </button>
                     ))}
                     {receiptLoadError && <p role="alert">{receiptLoadError}</p>}
-                    {!documents.length && !receiptLoadError && <p>No saved receipts yet.</p>}
-                    {documents.length > 0 && visibleDocuments.length === 0 && (
+                    {receiptLoading && <p role="status">Loading receipts…</p>}
+                    {!documents.length && !receiptLoadError && !receiptLoading && (
+                      <p>No saved receipts yet.</p>
+                    )}
+                    {!receiptLoading && documents.length > 0 && visibleDocuments.length === 0 && (
                       <p role="status">
                         No loaded receipts match that number.
                         {nextCursor ? ' Load older receipts to extend the search.' : ''}
@@ -2524,7 +2531,7 @@ export default function LiveCounter({
                     )}
                     {nextCursor && (
                       <button
-                        disabled={busy || !online}
+                        disabled={busy || receiptLoading || !online}
                         onClick={() => void run(() => refreshReceiptList(branchId, nextCursor))}
                       >
                         Load older receipts
