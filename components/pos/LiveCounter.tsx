@@ -245,6 +245,7 @@ export default function LiveCounter({
   const [barcodeInput, setBarcodeInput] = useState('')
   const barcodeInputRef = useRef<HTMLInputElement>(null)
   const [receiptSearch, setReceiptSearch] = useState('')
+  const [receiptLoadError, setReceiptLoadError] = useState('')
   const [category, setCategory] = useState('All')
   const [favouriteIds, setFavouriteIds] = useState<string[]>([])
   const [favouritesOnly, setFavouritesOnly] = useState(false)
@@ -715,10 +716,24 @@ export default function LiveCounter({
       window.removeEventListener('offline', connection)
     }
   }, [refresh])
+  const refreshReceiptList = useCallback(
+    async (id: string, cursor?: string) => {
+      setReceiptLoadError('')
+      try {
+        await loadDocuments(id, cursor)
+      } catch {
+        setReceiptLoadError(
+          cursor
+            ? 'Older receipts could not load. Try again.'
+            : 'Receipts could not refresh. Try again.'
+        )
+      }
+    },
+    [loadDocuments]
+  )
   useEffect(() => {
-    if (view === 'receipts' && branchId && !needsLogin)
-      loadDocuments(branchId).catch((err) => setError(humanError(err)))
-  }, [view, branchId, needsLogin, loadDocuments])
+    if (view === 'receipts' && branchId && !needsLogin) void refreshReceiptList(branchId)
+  }, [view, branchId, needsLogin, refreshReceiptList])
   useEffect(() => {
     if (!pending && !openOrderPending && !basket.length && !sourceTab) return
     const warn = (event: BeforeUnloadEvent) => {
@@ -2463,7 +2478,7 @@ export default function LiveCounter({
                     <h1>Receipts</h1>
                     <button
                       disabled={busy || !online}
-                      onClick={() => void run(() => loadDocuments(branchId))}
+                      onClick={() => void run(() => refreshReceiptList(branchId))}
                     >
                       Refresh
                     </button>
@@ -2499,7 +2514,8 @@ export default function LiveCounter({
                         </span>
                       </button>
                     ))}
-                    {!documents.length && <p>No saved receipts yet.</p>}
+                    {receiptLoadError && <p role="alert">{receiptLoadError}</p>}
+                    {!documents.length && !receiptLoadError && <p>No saved receipts yet.</p>}
                     {documents.length > 0 && visibleDocuments.length === 0 && (
                       <p role="status">
                         No loaded receipts match that number.
@@ -2509,7 +2525,7 @@ export default function LiveCounter({
                     {nextCursor && (
                       <button
                         disabled={busy || !online}
-                        onClick={() => void run(() => loadDocuments(branchId, nextCursor))}
+                        onClick={() => void run(() => refreshReceiptList(branchId, nextCursor))}
                       >
                         Load older receipts
                       </button>

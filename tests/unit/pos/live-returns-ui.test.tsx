@@ -268,11 +268,14 @@ it('keeps the receipt search when loading an older page and opens the matching i
     id: '90000000-0000-4000-8000-000000000001',
     documentNumber: 'QA-INV-0000000002',
   }
+  let olderAttempts = 0
   vi.stubGlobal('fetch', (url: string, options?: RequestInit) => {
     if (url.startsWith('/api/pos/receipts?'))
       return Promise.resolve(
         url.includes('&cursor=')
-          ? response({ receipts: [older], nextCursor: null })
+          ? ++olderAttempts === 1
+            ? response({}, 503)
+            : response({ receipts: [older], nextCursor: null })
           : response({ receipts: [invoice], nextCursor: 'older-page' })
       )
     return fallback(url, options)
@@ -282,6 +285,9 @@ it('keeps the receipt search when loading an older page and opens the matching i
   const search = await screen.findByRole('searchbox', { name: 'Find a loaded receipt' })
   fireEvent.change(search, { target: { value: '0000000002' } })
   expect(screen.getByText(/Load older receipts to extend/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Load older receipts' }))
+  expect(await screen.findByText('Older receipts could not load. Try again.')).toBeVisible()
+  expect(search).toHaveValue('0000000002')
   fireEvent.click(screen.getByRole('button', { name: 'Load older receipts' }))
   fireEvent.click(await screen.findByRole('button', { name: /QA-INV-0000000002/ }))
   expect(search).toHaveValue('0000000002')
