@@ -260,3 +260,32 @@ vi.mock('@/lib/pos/kitchen-station-work-journal', () => ({
   stationWorkJournalEvent: 'station-work-test',
   readPendingStationWorkRequests: async () => [],
 }))
+
+it('keeps the receipt search when loading an older page and opens the matching invoice', async () => {
+  const fallback = api(() => response({}, 500))
+  const older = {
+    ...invoice,
+    id: '90000000-0000-4000-8000-000000000001',
+    documentNumber: 'QA-INV-0000000002',
+  }
+  vi.stubGlobal('fetch', (url: string, options?: RequestInit) => {
+    if (url.startsWith('/api/pos/receipts?'))
+      return Promise.resolve(
+        url.includes('&cursor=')
+          ? response({ receipts: [older], nextCursor: null })
+          : response({ receipts: [invoice], nextCursor: 'older-page' })
+      )
+    return fallback(url, options)
+  })
+  render(<LiveCounter />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Receipts' }))
+  const search = await screen.findByRole('searchbox', { name: 'Find a loaded receipt' })
+  fireEvent.change(search, { target: { value: '0000000002' } })
+  expect(screen.getByText(/Load older receipts to extend/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Load older receipts' }))
+  fireEvent.click(await screen.findByRole('button', { name: /QA-INV-0000000002/ }))
+  expect(search).toHaveValue('0000000002')
+  expect(screen.getByRole('article', { name: 'Tax invoice' })).toHaveTextContent(
+    'QA-INV-0000000002'
+  )
+})
