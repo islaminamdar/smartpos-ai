@@ -303,12 +303,21 @@ export default function LiveCounter({
     [boot?.catalogue, branchId]
   )
   const activeFavouriteIds = favouriteIds.filter((id) => catalogueProductIds.includes(id))
-  const visibleProducts = products.filter(
-    (item) =>
+  const searchTerms = search
+    .toLowerCase()
+    .trim()
+    .split(/[\s,./_-]+/)
+    .filter(Boolean)
+  const visibleProducts = products.filter((item) => {
+    if (searchTerms.length) {
+      const searchable = `${item.name} ${item.category} ${item.barcode ?? ''}`.toLowerCase()
+      return searchTerms.every((term) => searchable.includes(term))
+    }
+    return (
       (category === 'All' || item.category === category) &&
-      (!favouritesOnly || activeFavouriteIds.includes(item.id)) &&
-      item.name.toLowerCase().includes(search.toLowerCase().trim())
-  )
+      (!favouritesOnly || activeFavouriteIds.includes(item.id))
+    )
+  })
   const categories = Array.from(new Set(products.map((item) => item.category)))
   const barcodeProduct = (value: string) =>
     products.find((item) => item.barcode?.toLocaleLowerCase() === value.trim().toLocaleLowerCase())
@@ -1935,7 +1944,8 @@ export default function LiveCounter({
                         type="search"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Find a dish or sweet"
+                        placeholder="Dish, category or barcode"
+                        aria-describedby={searchTerms.length ? 'lc-search-scope' : undefined}
                       />
                     </label>
                     <form
@@ -2042,12 +2052,25 @@ export default function LiveCounter({
                       )
                     })}
                   </div>
-                  {!visibleProducts.length && (
-                    <p>
-                      {favouritesOnly
-                        ? 'No favourites match these filters.'
-                        : 'No available items match your search.'}
+                  {searchTerms.length > 0 && (
+                    <p id="lc-search-scope" role="status">
+                      {visibleProducts.length} matches across all categories and favourites.
                     </p>
+                  )}
+                  {!visibleProducts.length && (
+                    <div>
+                      <p>No items match your {searchTerms.length ? 'search' : 'filters'}.</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearch('')
+                          setCategory('All')
+                          setFavouritesOnly(false)
+                        }}
+                      >
+                        Clear search and filters
+                      </button>
+                    </div>
                   )}
                 </section>
                 <aside className="lc-order" ref={orderRef} aria-label="Current order">

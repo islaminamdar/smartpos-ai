@@ -491,3 +491,19 @@ vi.mock('@/lib/pos/kitchen-station-work-journal', () => ({
   stationWorkJournalEvent: 'station-work-test',
   readPendingStationWorkRequests: async () => [],
 }))
+
+it('finds menu items across favourites and resets filters from the empty state', async () => {
+  render(<LiveCounter />)
+  await screen.findByRole('button', { name: /Test tea/ })
+  fireEvent.click(screen.getByRole('button', { name: 'Add favourite' }))
+  fireEvent.click(screen.getByRole('button', { name: /Show favourites/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove favourite' }))
+  const search = screen.getByRole('searchbox', { name: 'Search menu' })
+  fireEvent.change(search, { target: { value: 'tea drinks test' } })
+  expect(screen.getByRole('button', { name: /Test tea/ })).toBeVisible()
+  fireEvent.change(search, { target: { value: 'missing dish' } })
+  expect(screen.queryByRole('button', { name: /Test tea/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }))
+  expect(search).toHaveValue('')
+  expect(screen.getByRole('button', { name: /Test tea/ })).toBeVisible()
+})
