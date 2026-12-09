@@ -15,3 +15,27 @@ systemctl enable --now internext-pos-gateway-guard.timer
 
 The guard waits for two failed readiness checks, only touches the gateway, and
 does not restart the database, REST, or authentication services.
+
+## Recover when the data API or web process is down
+
+The gateway guard defers recovery while REST or authentication is inactive.
+An active web unit can also be unresponsive. Check unit state and make a
+bounded request to `/api/pos/health` on the local web listener before deciding
+which service needs recovery.
+
+For the case where PostgreSQL and authentication are healthy, REST has
+failed, and the gateway is inactive, recover the existing release in this
+order after operator approval:
+
+1. Start `container-internext-pos-rest.service`. Check its logs for a loaded
+   schema cache. If it exits again, investigate its logs before retrying.
+2. Start `container-internext-pos-gateway.service`. Confirm it stays active
+   and check the local web health endpoint again.
+3. If the local web listener still times out, restart `internext-pos.service`.
+   Check the local health response, then the public health response and
+   the branch sign-in page. Confirm the expected release and selling flags.
+   HTTP success from the sign-in page alone does not verify checkout.
+4. Check the next guard run and recent service logs for repeated failures.
+
+Record the observed service states and health responses. Treat deployment
+of a new release as a separate operation.
