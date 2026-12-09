@@ -244,6 +244,7 @@ export default function LiveCounter({
   const [search, setSearch] = useState('')
   const [barcodeInput, setBarcodeInput] = useState('')
   const barcodeInputRef = useRef<HTMLInputElement>(null)
+  const [receiptSearch, setReceiptSearch] = useState('')
   const [category, setCategory] = useState('All')
   const [favouriteIds, setFavouriteIds] = useState<string[]>([])
   const [favouritesOnly, setFavouritesOnly] = useState(false)
@@ -293,6 +294,10 @@ export default function LiveCounter({
   const pendingReturn =
     pendingCommand?.success &&
     ['refund.full', 'refund.items'].includes(pendingCommand.data.command.type)
+  const receiptQuery = receiptSearch.trim().toLowerCase()
+  const visibleDocuments = documents.filter((document) =>
+    document.documentNumber.toLowerCase().includes(receiptQuery)
+  )
   const products = boot?.catalogue.filter((item) => item.branchId === branchId) ?? []
   const favouritesKey = favouritesStorageKey(boot?.userId, branchId)
   const catalogueProductIds = useMemo(
@@ -2467,8 +2472,19 @@ export default function LiveCounter({
                     Saved invoices and credit notes for this branch. Reprinting does not create
                     another sale.
                   </p>
+                  {documents.length > 0 && (
+                    <label>
+                      Find a loaded receipt
+                      <input
+                        type="search"
+                        placeholder="Invoice or credit note number"
+                        value={receiptSearch}
+                        onChange={(event) => setReceiptSearch(event.target.value)}
+                      />
+                    </label>
+                  )}
                   <div className="lc-document-list">
-                    {documents.map((document) => (
+                    {visibleDocuments.map((document) => (
                       <button
                         key={document.id}
                         aria-pressed={selected?.id === document.id}
@@ -2484,6 +2500,12 @@ export default function LiveCounter({
                       </button>
                     ))}
                     {!documents.length && <p>No saved receipts yet.</p>}
+                    {documents.length > 0 && visibleDocuments.length === 0 && (
+                      <p role="status">
+                        No loaded receipts match that number.
+                        {nextCursor ? ' Load older receipts to extend the search.' : ''}
+                      </p>
+                    )}
                     {nextCursor && (
                       <button
                         disabled={busy || !online}
