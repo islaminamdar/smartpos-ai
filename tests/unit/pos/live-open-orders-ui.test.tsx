@@ -3,7 +3,7 @@ vi.mock('@/components/pos/offline-payments/journal', () => ({
   readPendingPaymentReviews: vi.fn(async () => []),
 }))
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import LiveCounter from '@/components/pos/LiveCounter'
 import type { LiveBootstrap, LiveOrder } from '@/lib/pos/server/live-contracts'
 import type { OpenOrderCommand, OpenOrderTab } from '@/lib/pos/server/open-order-contracts'
@@ -536,4 +536,24 @@ it('filters dining tables by area or name and restores all tables when cleared',
   expect(screen.getByText('No tables match your search.')).toBeVisible()
   fireEvent.change(search, { target: { value: '' } })
   expect(screen.getAllByRole('article')).toHaveLength(2)
+})
+
+it('ignores a late orders refresh after the connection is lost', async () => {
+  render(<LiveCounter />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Orders & tables' }))
+  const refresh = await screen.findByRole('button', { name: 'Refresh orders' })
+  let resolveRefresh!: (result: Response) => void
+  vi.mocked(fetch).mockImplementationOnce(
+    () =>
+      new Promise<Response>((resolve) => {
+        resolveRefresh = resolve
+      })
+  )
+  fireEvent.click(refresh)
+  await screen.findByRole('button', { name: 'Refreshing…' })
+  fireEvent(window, new Event('offline'))
+  expect(await screen.findAllByText(/Connection lost/)).not.toHaveLength(0)
+  await act(async () => resolveRefresh(response(list())))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh orders' })).toBeEnabled())
+  expect(screen.getByText(/Last confirmed view/)).toBeVisible()
 })

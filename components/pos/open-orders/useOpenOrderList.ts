@@ -63,6 +63,11 @@ export function useOpenOrderList(branchId: string, deviceId: string) {
       if (document.visibilityState === 'visible') void load()
     }
     const offline = () => {
+      // A response started before disconnection must not re-enable table actions.
+      generation.current++
+      controller.current?.abort()
+      reading.current = false
+      setLoading(false)
       setFresh(false)
       setError('Connection lost. Reconnect and refresh saved orders before continuing.')
     }
