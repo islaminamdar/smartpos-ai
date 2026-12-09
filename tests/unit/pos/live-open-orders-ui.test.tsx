@@ -164,6 +164,7 @@ function snapshot(
     settledOrderId: null,
   }
 }
+let tables: import('@/lib/pos/server/open-order-contracts').OpenOrderTable[] = []
 function list() {
   return {
     status: 'ready',
@@ -171,7 +172,7 @@ function list() {
     branchId,
     actorRole: 'manager',
     generatedAt: '2026-10-16T00:00:00Z',
-    tables: [],
+    tables,
     openTabs: saved ? [saved] : [],
     openCount: saved ? 1 : 0,
     openNextCursor: null,
@@ -240,6 +241,7 @@ function kitchenStatus() {
   }
 }
 beforeEach(() => {
+  tables = []
   kitchenMode = 'clear'
   saved = null
   sent = null
@@ -506,4 +508,32 @@ it('finds menu items across favourites and resets filters from the empty state',
   fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }))
   expect(search).toHaveValue('')
   expect(screen.getByRole('button', { name: /Test tea/ })).toBeVisible()
+})
+
+it('filters dining tables by area or name and restores all tables when cleared', async () => {
+  tables = ['Terrace', 'Main hall'].map((area, index) => ({
+    id: id(8 + index),
+    branchId,
+    area,
+    name: 'Seat ' + (index + 1),
+    seats: 2,
+    active: true,
+    revision: 1,
+    occupiedTabId: null,
+    createdAt: '2026-10-16T00:00:00Z',
+    updatedAt: '2026-10-16T00:00:00Z',
+  }))
+  render(<LiveCounter />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Orders & tables' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Tables (2)' }))
+  const search = screen.getByRole('searchbox', { name: 'Find a table' })
+  fireEvent.change(search, { target: { value: 'terrace' } })
+  expect(screen.getByRole('article', { name: 'Table Seat 1' })).toBeVisible()
+  expect(screen.queryByRole('article', { name: 'Table Seat 2' })).toBeNull()
+  fireEvent.change(search, { target: { value: 'seat 2' } })
+  expect(screen.getByRole('article', { name: 'Table Seat 2' })).toBeVisible()
+  fireEvent.change(search, { target: { value: 'missing' } })
+  expect(screen.getByText('No tables match your search.')).toBeVisible()
+  fireEvent.change(search, { target: { value: '' } })
+  expect(screen.getAllByRole('article')).toHaveLength(2)
 })
