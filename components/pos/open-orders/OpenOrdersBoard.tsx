@@ -43,10 +43,16 @@ function Board(props: Props) {
   const state = useOpenOrderCommands(props),
     list = useOpenOrderList(props.branchId, props.deviceId)
   const [tableSearch, setTableSearch] = useState('')
+  const [tableStatus, setTableStatus] = useState('all')
   const tableQuery = tableSearch.trim().toLowerCase()
-  const matchesTableSearch = (table: OpenOrderTable) =>
-    table.name.toLowerCase().includes(tableQuery) ||
-    (table.area ?? '').toLowerCase().includes(tableQuery)
+  const matchesTableSearch = (table: OpenOrderTable) => {
+    const status = !table.active ? 'inactive' : table.occupiedTabId ? 'occupied' : 'available'
+    return (
+      (tableStatus === 'all' || tableStatus === status) &&
+      (table.name.toLowerCase().includes(tableQuery) ||
+        table.area.toLowerCase().includes(tableQuery))
+    )
+  }
   const [view, setView] = useState<'orders' | 'tables' | 'recent'>('orders'),
     [opening, setOpening] = useState(false),
     [error, setError] = useState('')
@@ -269,7 +275,21 @@ function Board(props: Props) {
                   />
                 </label>
               )}
-              {tableQuery && !data.tables.some(matchesTableSearch) && (
+              {data.tables.length > 0 && (
+                <label>
+                  Table status
+                  <select
+                    value={tableStatus}
+                    onChange={(event) => setTableStatus(event.target.value)}
+                  >
+                    <option value="all">All tables</option>
+                    <option value="available">Available</option>
+                    <option value="occupied">Order open</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </label>
+              )}
+              {data.tables.length > 0 && !data.tables.some(matchesTableSearch) && (
                 <p role="status">No tables match your search.</p>
               )}
               <div className={styles.tables}>
