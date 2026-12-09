@@ -1989,6 +1989,13 @@ export default function LiveCounter({
                       {activeFavouriteIds.length}
                     </button>
                   </div>
+                  {searchTerms.length > 0 && (
+                    <p id="lc-search-scope" role="status">
+                      {visibleProducts.length} {visibleProducts.length === 1 ? 'match' : 'matches'}{' '}
+                      in the full menu. Category and favourites filters resume when you clear the
+                      search.
+                    </p>
+                  )}
                   <div className="lc-products">
                     {visibleProducts.map((product) => {
                       const illustration = temporaryMenuIllustration(product)
@@ -2052,11 +2059,6 @@ export default function LiveCounter({
                       )
                     })}
                   </div>
-                  {searchTerms.length > 0 && (
-                    <p id="lc-search-scope" role="status">
-                      {visibleProducts.length} matches across all categories and favourites.
-                    </p>
-                  )}
                   {!visibleProducts.length && (
                     <div>
                       <p>No items match your {searchTerms.length ? 'search' : 'filters'}.</p>
