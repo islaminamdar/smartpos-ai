@@ -425,13 +425,23 @@ export default function LiveCounter({
   const activeOffer = chosenOffer?.scope === offerScope ? chosenOffer : null
   const total = activeOffer?.quote.grossFils ?? beforeDiscount
   let cashDifference: number | null = null
-  if (cashInput && paymentMethod !== 'card' && total > 0) {
-    try {
-      const card = paymentMethod === 'split' ? parseMoney(cardInput) : 0
-      if (paymentMethod === 'cash' || (card > 0 && card < total))
+  let paymentInputError = ''
+  if (paymentMethod !== 'card' && total > 0) {
+    let card = 0
+    if (paymentMethod === 'split') {
+      try {
+        card = parseMoney(cardInput)
+        if (card <= 0 || card >= total) paymentInputError = 'Enter a card amount below the total.'
+      } catch {
+        paymentInputError = 'Enter a valid card amount.'
+      }
+    }
+    if (!paymentInputError && cashInput) {
+      try {
         cashDifference = parseMoney(cashInput) - (total - card)
-    } catch {
-      // Checkout already explains invalid payment input on submit.
+      } catch {
+        paymentInputError = 'Enter a valid cash amount.'
+      }
     }
   }
   const tax = activeOffer?.quote.taxFils ?? originalTax
@@ -2390,6 +2400,7 @@ export default function LiveCounter({
                       />
                     </label>
                   )}
+                  {paymentInputError && <p className="lc-warning">{paymentInputError}</p>}
                   {cashDifference !== null && (
                     <p className={cashDifference < 0 ? 'lc-warning' : 'lc-help'}>
                       {cashDifference < 0
@@ -2475,6 +2486,7 @@ export default function LiveCounter({
                     className="lc-primary"
                     disabled={
                       invalidBuyerInput ||
+                      !!paymentInputError ||
                       (cashDifference !== null && cashDifference < 0) ||
                       !mayWrite ||
                       !kitchenPaymentReady ||
