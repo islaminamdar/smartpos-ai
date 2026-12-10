@@ -48,3 +48,17 @@ REST, with REST starting after the database unit. The existing gateway
 dependency then propagates the REST restart to the gateway. Test this chain
 on an isolated stack before enabling the drop-in on Server1. A deliberate
 database stop should leave dependent services stopped.
+
+Install the REST and authentication drop-ins together once the isolated
+container rehearsal passes. Both wait up to 45 seconds for PostgreSQL
+TCP readiness. The gateway is ordered behind both units by the existing
+service configuration.
+
+A successful database restart command is only the start of verification.
+Wait for authentication, REST, and the gateway to become active, then
+verify that the local and public POS health responses report the expected
+release and online sales state. Confirm the branch sign-in page opens and
+check fresh logs. The disposable systemd rehearsal verified this ordering
+with delayed readiness and confirmed all dependent processes restarted.
+The bounded readiness probe also failed as expected when the simulated
+database never became ready.
