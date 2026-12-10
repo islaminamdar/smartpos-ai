@@ -157,6 +157,12 @@ const humanError = (error: unknown) => {
     return 'Check the order quantities, payment amounts and required details before continuing.'
   return error instanceof Error ? error.message : 'The connection failed. Please try again.'
 }
+function counterStartupError(error: unknown) {
+  return error instanceof ApiError
+    ? humanError(error)
+    : 'Could not open the counter. Check your connection and try again.'
+}
+
 async function api(path: string, method = 'GET', body?: unknown): Promise<unknown> {
   let response: Response
   try {
@@ -728,12 +734,7 @@ export default function LiveCounter({
     refresh()
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) setNeedsLogin(true)
-        else
-          setError(
-            err instanceof ApiError
-              ? humanError(err)
-              : 'Could not open the counter. Check your connection and try again.'
-          )
+        else setError(counterStartupError(err))
       })
       .finally(() => setLoading(false))
     const connection = () => setOnline(navigator.onLine)
@@ -1323,7 +1324,12 @@ export default function LiveCounter({
           <button
             onClick={() =>
               void run(async () => {
-                await refresh()
+                try {
+                  await refresh()
+                } catch (err) {
+                  if (err instanceof ApiError && err.status === 401) setNeedsLogin(true)
+                  else setError(counterStartupError(err))
+                }
               })
             }
             disabled={busy || !online}
