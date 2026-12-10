@@ -29,3 +29,11 @@ Keep the 1.1.1 update at API 26. The published 1.1.0 updater rejects
 manifests declaring API 25 before downloading the APK. A later release can
 consider API 25 after its WebView compatibility is verified and the intended
 upgrade path has been tested.
+
+The short `/apk` link is a separate Apache redirect. Publishing the
+versioned APK and manifest does not advance it. If it still points at the
+previous APK, back up the active configuration, confirm the new versioned
+download works, then advance only the short redirect to that verified URL.
+Check Apache configuration before reloading and compare the APK downloaded
+through `/apk` against the published manifest. Keep the previous redirect
+available for rollback.
