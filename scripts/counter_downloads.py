@@ -38,6 +38,9 @@ def read_manifest(path):
     return result
 
 
+MINIMUM_ANDROID_BY_SDK = {25: '7.1', 26: '8.0'}
+
+
 def validate_manifest(manifest):
     if not isinstance(manifest, dict):
         raise ValueError('Manifest must be an object')
@@ -52,6 +55,8 @@ def validate_manifest(manifest):
     for name, lower, upper in [('versionCode', 1, 2100000000), ('minSdk', 25, 100), ('apkBytes', 1, MAX_APK_BYTES)]:
         if type(manifest[name]) is not int or not lower <= manifest[name] <= upper:
             raise ValueError('Invalid ' + name)
+    if manifest['minimumAndroid'] != MINIMUM_ANDROID_BY_SDK.get(manifest['minSdk']):
+        raise ValueError('Android version label does not match minSdk')
     if manifest['applicationId'] != APPLICATION_ID or manifest['name'] != 'Internext Counter':
         raise ValueError('Wrong application identity')
     if manifest['mode'] != 'online' or manifest['offlineSalesEnabled'] is not False:
