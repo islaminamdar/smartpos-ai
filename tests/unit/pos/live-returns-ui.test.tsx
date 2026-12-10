@@ -332,3 +332,28 @@ it('rejects receipt pages from another branch', async () => {
   expect(screen.queryByRole('button', { name: /QA-INV-0000000001/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Load older receipts' })).toBeNull()
 })
+
+it('ignores an older receipt response after a newer visit succeeds', async () => {
+  const fallback = api(() => response({}, 500))
+  let finishFirst!: (value: ReturnType<typeof response>) => void
+  const first = new Promise<ReturnType<typeof response>>((resolve) => {
+    finishFirst = resolve
+  })
+  let requests = 0
+  vi.stubGlobal('fetch', (url: string, options?: RequestInit) => {
+    if (!url.startsWith('/api/pos/receipts?')) return fallback(url, options)
+    return ++requests === 1
+      ? first
+      : Promise.resolve(response({ receipts: [invoice], nextCursor: null }))
+  })
+  render(<LiveCounter />)
+  const receipts = await screen.findByRole('button', { name: 'Receipts' })
+  fireEvent.click(receipts)
+  await screen.findByText('Loading receipts…')
+  fireEvent.click(screen.getByRole('button', { name: 'Sell' }))
+  fireEvent.click(receipts)
+  const currentReceipt = await screen.findByRole('button', { name: /QA-INV-0000000001/ })
+  await act(async () => finishFirst(response({ receipts: [], nextCursor: 'stale-page' })))
+  expect(currentReceipt).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Load older receipts' })).toBeNull()
+})

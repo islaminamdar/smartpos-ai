@@ -968,7 +968,7 @@ export default function LiveCounter({
     if ('cashDifferenceFils' in result && typeof result.cashDifferenceFils === 'number')
       setNotice(`Shift closed. Cash difference: ${currency(result.cashDifferenceFils)}.`)
     await refresh()
-    if (receipt) await loadDocuments(request.branchId)
+    if (receipt) await refreshReceiptList(request.branchId)
   }
   async function queue(endpoint: PendingOnlineRequest['endpoint'], id: string, body: unknown) {
     if (
