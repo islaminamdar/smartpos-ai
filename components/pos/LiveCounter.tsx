@@ -426,6 +426,7 @@ export default function LiveCounter({
   const total = activeOffer?.quote.grossFils ?? beforeDiscount
   let cashDifference: number | null = null
   let paymentInputError = ''
+  let invalidTenderField: 'cash' | 'card' | null = null
   if (paymentMethod !== 'card' && total > 0) {
     let card = 0
     if (paymentMethod === 'split') {
@@ -436,10 +437,12 @@ export default function LiveCounter({
         paymentInputError = 'Enter a valid card amount.'
       }
     }
+    if (paymentInputError) invalidTenderField = 'card'
     if (!paymentInputError && cashInput) {
       try {
         cashDifference = parseMoney(cashInput) - (total - card)
       } catch {
+        invalidTenderField = 'cash'
         paymentInputError = 'Enter a valid cash amount.'
       }
     }
@@ -2383,6 +2386,10 @@ export default function LiveCounter({
                       <input
                         inputMode="decimal"
                         value={cardInput}
+                        aria-invalid={invalidTenderField === 'card' || undefined}
+                        aria-describedby={
+                          invalidTenderField === 'card' ? 'lc-tender-error' : undefined
+                        }
                         disabled={basketLocked}
                         onChange={(event) => setCardInput(event.target.value)}
                       />
@@ -2395,12 +2402,20 @@ export default function LiveCounter({
                         inputMode="decimal"
                         placeholder={paymentMethod === 'cash' ? formatFils(total) : 'Cash amount'}
                         value={cashInput}
+                        aria-invalid={invalidTenderField === 'cash' || undefined}
+                        aria-describedby={
+                          invalidTenderField === 'cash' ? 'lc-tender-error' : undefined
+                        }
                         disabled={basketLocked}
                         onChange={(event) => setCashInput(event.target.value)}
                       />
                     </label>
                   )}
-                  {paymentInputError && <p className="lc-warning">{paymentInputError}</p>}
+                  {paymentInputError && (
+                    <p className="lc-warning" id="lc-tender-error">
+                      {paymentInputError}
+                    </p>
+                  )}
                   {cashDifference !== null && (
                     <p className={cashDifference < 0 ? 'lc-warning' : 'lc-help'}>
                       {cashDifference < 0
