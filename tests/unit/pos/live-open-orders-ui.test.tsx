@@ -583,3 +583,22 @@ it('shows cash still due and change against the cash portion of a split sale', a
   expect(screen.getByRole('button', { name: 'Save sale · AED 5.00' })).toBeEnabled()
   expect(sent).toBeNull()
 })
+
+it('keeps startup guidance through a failed retry and returns to sign-in when reachable', async () => {
+  let attempts = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url === '/api/pos/bootstrap' && ++attempts <= 2) throw new Error('network unavailable')
+      return response({}, 401)
+    })
+  )
+  render(<LiveCounter />)
+  const message = 'Could not open the counter. Check your connection and try again.'
+  await screen.findByText(message)
+  fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+  await screen.findByText(message)
+  expect(attempts).toBe(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeVisible()
+})
