@@ -36,6 +36,9 @@ final class CounterUpdater {
     private long operation;
     private String installedLabel = "Internext Counter";
     private final android.os.Handler timer = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable startupRetry = () -> {
+        if (foreground) check(false, false);
+    };
     private final Runnable periodicCheck = new Runnable() {
         @Override public void run() {
             if (foreground && !destroyed) {
@@ -75,11 +78,16 @@ final class CounterUpdater {
         timer.postDelayed(periodicCheck, Math.max(1000, 6 * 60 * 60 * 1000L - sinceCheck));
     }
 
-    void pause() { foreground = false; timer.removeCallbacks(periodicCheck); }
+    void pause() {
+        foreground = false;
+        timer.removeCallbacks(periodicCheck);
+        timer.removeCallbacks(startupRetry);
+    }
 
     void destroy() {
         destroyed = true;
         timer.removeCallbacks(periodicCheck);
+        timer.removeCallbacks(startupRetry);
         operation++;
         if (transport != null) transport.cancel();
         if (downloading != null) downloading.dismiss();
@@ -88,11 +96,15 @@ final class CounterUpdater {
     }
 
     private void check(boolean manual) {
+        check(manual, !manual);
+    }
+
+    private void check(boolean manual, boolean retryOnce) {
         if (busy || destroyed) return;
         long now = System.currentTimeMillis();
         long previous = preferences.getLong("lastCheck", 0);
         if (!manual && now >= previous && now - previous < 6 * 60 * 60 * 1000L) return;
-        preferences.edit().putLong("lastCheck", now).apply();
+        timer.removeCallbacks(startupRetry);
         busy = true;
         long token = ++operation;
         action.setEnabled(false);
@@ -105,6 +117,7 @@ final class CounterUpdater {
                 boolean newer = release.isNewerThan(task.installedVersion());
                 post(token, () -> {
                     busy = false;
+                    preferences.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
                     if (newer && release.minSdk <= Build.VERSION.SDK_INT) {
                         if (available == null || available.versionCode != release.versionCode) ready = null;
                         available = release;
@@ -121,6 +134,7 @@ final class CounterUpdater {
                 post(token, () -> {
                     busy = false;
                     idle();
+                    if (retryOnce && foreground) timer.postDelayed(startupRetry, 15000);
                     status.setText(manual ? "Could not check. Tap Check updates to retry." : "Update check unavailable · retry anytime");
                 });
             }
