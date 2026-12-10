@@ -73,7 +73,12 @@ final class CounterUpdater {
     void resume() {
         foreground = true;
         if (!busy && available == null) check(false);
+        schedulePeriodicCheck();
+    }
+
+    private void schedulePeriodicCheck() {
         timer.removeCallbacks(periodicCheck);
+        if (!foreground || destroyed) return;
         long sinceCheck = Math.max(0, System.currentTimeMillis() - preferences.getLong("lastCheck", System.currentTimeMillis()));
         timer.postDelayed(periodicCheck, Math.max(1000, 6 * 60 * 60 * 1000L - sinceCheck));
     }
@@ -118,6 +123,7 @@ final class CounterUpdater {
                 post(token, () -> {
                     busy = false;
                     preferences.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
+                    schedulePeriodicCheck();
                     if (newer && release.minSdk <= Build.VERSION.SDK_INT) {
                         if (available == null || available.versionCode != release.versionCode) ready = null;
                         available = release;
