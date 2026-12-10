@@ -309,13 +309,20 @@ export default function LiveCounter({
   const pendingReturn =
     pendingCommand?.success &&
     ['refund.full', 'refund.items'].includes(pendingCommand.data.command.type)
+  const receiptRows = useMemo(
+    () =>
+      documents.map((document) => ({
+        document,
+        issueDate: formatReceiptDate(document.issuedAt),
+        amount: currency(document.totals.grossFils),
+      })),
+    [documents]
+  )
   const receiptQuery = receiptSearch.trim().toLowerCase()
-  const visibleDocuments = documents.filter((document) =>
-    [
-      document.documentNumber,
-      formatReceiptDate(document.issuedAt),
-      currency(document.totals.grossFils),
-    ].some((value) => value.toLowerCase().includes(receiptQuery))
+  const visibleDocuments = receiptRows.filter(({ document, issueDate, amount }) =>
+    [document.documentNumber, issueDate, amount].some((value) =>
+      value.toLowerCase().includes(receiptQuery)
+    )
   )
   const products = boot?.catalogue.filter((item) => item.branchId === branchId) ?? []
   const favouritesKey = favouritesStorageKey(boot?.userId, branchId)
@@ -2579,7 +2586,7 @@ export default function LiveCounter({
                     </label>
                   )}
                   <div className="lc-document-list">
-                    {visibleDocuments.map((document) => (
+                    {visibleDocuments.map(({ document, issueDate, amount }) => (
                       <button
                         key={document.id}
                         aria-pressed={selected?.id === document.id}
@@ -2590,11 +2597,9 @@ export default function LiveCounter({
                         <strong>{document.documentNumber}</strong>
                         <span>
                           {document.kind === 'tax_credit_note' ? 'Credit note' : 'Invoice'} ·{' '}
-                          {currency(document.totals.grossFils)}
+                          {amount}
                         </span>
-                        <time dateTime={document.issuedAt}>
-                          {formatReceiptDate(document.issuedAt)} GST
-                        </time>
+                        <time dateTime={document.issuedAt}>{issueDate} GST</time>
                       </button>
                     ))}
                     {receiptLoadError && <p role="alert">{receiptLoadError}</p>}

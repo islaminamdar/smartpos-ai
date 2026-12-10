@@ -4,8 +4,19 @@ import { matchingMerchantBranding, type MerchantBranding } from '@/lib/pos/brand
 import { formatFils } from '@/lib/pos/money'
 import type { FiscalDocument } from '@/lib/pos/server/documents'
 
+const receiptDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Dubai',
+  hour12: false,
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+})
+
 export function formatReceiptDate(value: string) {
-  return new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', hour12: false })
+  return receiptDateFormatter.format(new Date(value))
 }
 
 export default function FiscalReceipt({
