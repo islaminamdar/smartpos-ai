@@ -24,3 +24,8 @@ After publication, independently fetch `/downloads/`, `/downloads/release.json` 
 The Apache snippet already admits semantic-version APK filenames. Preserve the explicit `/downloads/` landing-page alias; removing it can make the download page fail even while an individual APK URL still works. Do not place credentials, signing keys, test APKs or private reports in the public directory.
 
 Before advertising a lower minimum Android version, test the counter through sign-in on the oldest supported device and record its WebView version. The Android 7.1 emulator accepted the API 25 debug APK, but its stock WebView stalled on the live opening screen with a JavaScript syntax error. Installation alone does not establish support for sales.
+
+Keep the 1.1.1 update at API 26. The published 1.1.0 updater rejects
+manifests declaring API 25 before downloading the APK. A later release can
+consider API 25 after its WebView compatibility is verified and the intended
+upgrade path has been tested.
