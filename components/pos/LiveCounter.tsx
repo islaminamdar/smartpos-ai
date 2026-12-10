@@ -728,7 +728,12 @@ export default function LiveCounter({
     refresh()
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) setNeedsLogin(true)
-        else setError(humanError(err))
+        else
+          setError(
+            err instanceof ApiError
+              ? humanError(err)
+              : 'Could not open the counter. Check your connection and try again.'
+          )
       })
       .finally(() => setLoading(false))
     const connection = () => setOnline(navigator.onLine)
@@ -1257,7 +1262,9 @@ export default function LiveCounter({
   if (loading)
     return (
       <main className="lc-app lc-centre" data-counter-update-ready="false">
-        <p role="status" data-counter-opening="">Opening your counter…</p>
+        <p role="status" data-counter-opening="">
+          Opening your counter…
+        </p>
       </main>
     )
   if (needsLogin)
@@ -1319,9 +1326,9 @@ export default function LiveCounter({
                 await refresh()
               })
             }
-            disabled={busy}
+            disabled={busy || !online}
           >
-            Check again
+            {busy ? 'Checking counter…' : 'Check again'}
           </button>
           <Link href="/">Back to website</Link>
         </section>
