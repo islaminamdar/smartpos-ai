@@ -424,6 +424,16 @@ export default function LiveCounter({
   const offerScope = JSON.stringify({ branchId, serviceType, lines: offerLines })
   const activeOffer = chosenOffer?.scope === offerScope ? chosenOffer : null
   const total = activeOffer?.quote.grossFils ?? beforeDiscount
+  let cashDifference: number | null = null
+  if (cashInput && paymentMethod !== 'card' && total > 0) {
+    try {
+      const card = paymentMethod === 'split' ? parseMoney(cardInput) : 0
+      if (paymentMethod === 'cash' || (card > 0 && card < total))
+        cashDifference = parseMoney(cashInput) - (total - card)
+    } catch {
+      // Checkout already explains invalid payment input on submit.
+    }
+  }
   const tax = activeOffer?.quote.taxFils ?? originalTax
   const chooseOffer = useCallback(
     (selection: OfferSelection | null, quote: EligibleOfferQuote | null) => {
@@ -2379,6 +2389,13 @@ export default function LiveCounter({
                         onChange={(event) => setCashInput(event.target.value)}
                       />
                     </label>
+                  )}
+                  {cashDifference !== null && (
+                    <p className={cashDifference < 0 ? 'lc-warning' : 'lc-help'}>
+                      {cashDifference < 0
+                        ? `Cash still due: ${currency(-cashDifference)}`
+                        : `Change due: ${currency(cashDifference)}`}
+                    </p>
                   )}
                   {paymentMethod !== 'cash' && (
                     <p className="lc-help">
