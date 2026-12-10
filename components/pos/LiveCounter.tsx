@@ -113,6 +113,13 @@ class ApiError extends Error {
   }
 }
 const currency = (value: number) => `AED ${formatFils(value)}`
+function normalizeMenuSearch(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
 function favouritesStorageKey(userId: string | undefined, branchId: string) {
   return userId && branchId ? `internext-pos:favourites:${userId}:${branchId}` : null
 }
@@ -316,14 +323,13 @@ export default function LiveCounter({
     [boot?.catalogue, branchId]
   )
   const activeFavouriteIds = favouriteIds.filter((id) => catalogueProductIds.includes(id))
-  const searchTerms = search
-    .toLowerCase()
+  const searchTerms = normalizeMenuSearch(search)
     .trim()
     .split(/[\s,./_-]+/)
     .filter(Boolean)
   const visibleProducts = products.filter((item) => {
     if (searchTerms.length) {
-      const searchable = `${item.name} ${item.category} ${item.barcode ?? ''}`.toLowerCase()
+      const searchable = normalizeMenuSearch(`${item.name} ${item.category} ${item.barcode ?? ''}`)
       return searchTerms.every((term) => searchable.includes(term))
     }
     return (
