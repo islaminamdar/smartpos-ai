@@ -317,3 +317,18 @@ it('finds receipts by Dubai issue date and displayed amount', async () => {
   fireEvent.change(search, { target: { value: 'aed 19.95' } })
   expect(receiptButton()).toBeVisible()
 })
+
+it('rejects receipt pages from another branch', async () => {
+  const fallback = api(() => response({}, 500))
+  const unrelated = { ...invoice, branchId: '90000000-0000-4000-8000-000000000001' }
+  vi.stubGlobal('fetch', (url: string, options?: RequestInit) =>
+    url.startsWith('/api/pos/receipts?')
+      ? Promise.resolve(response({ receipts: [unrelated], nextCursor: 'other-branch' }))
+      : fallback(url, options)
+  )
+  render(<LiveCounter />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Receipts' }))
+  expect(await screen.findByText('Receipts could not refresh. Try again.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /QA-INV-0000000001/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Load older receipts' })).toBeNull()
+})

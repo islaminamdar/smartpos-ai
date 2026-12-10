@@ -281,8 +281,15 @@ export default function LiveCounter({
     value.includes('\u0000')
   )
   const [documents, setDocuments] = useState<FiscalDocument[]>([])
-  const [nextCursor, setNextCursor] = useState<string | null>(null)
-  const [selected, setSelected] = useState<FiscalDocument | null>(null)
+  const [receiptPage, setReceiptPage] = useState<{ branchId: string; cursor: string } | null>(null)
+  const nextCursor = receiptPage?.branchId === branchId ? receiptPage.cursor : null
+  const receiptRequest = useRef(0)
+  const branchDocuments = useMemo(
+    () => documents.filter((document) => document.branchId === branchId),
+    [documents, branchId]
+  )
+  const [selectedDocument, setSelected] = useState<FiscalDocument | null>(null)
+  const selected = selectedDocument?.branchId === branchId ? selectedDocument : null
   const orderRef = useRef<HTMLElement>(null)
   const branch = boot?.branches.find((item) => item.id === branchId)
   const branding = matchingMerchantBranding(
@@ -311,12 +318,12 @@ export default function LiveCounter({
     ['refund.full', 'refund.items'].includes(pendingCommand.data.command.type)
   const receiptRows = useMemo(
     () =>
-      documents.map((document) => ({
+      branchDocuments.map((document) => ({
         document,
         issueDate: formatReceiptDate(document.issuedAt),
         amount: currency(document.totals.grossFils),
       })),
-    [documents]
+    [branchDocuments]
   )
   const receiptQuery = receiptSearch.trim().toLowerCase()
   const visibleDocuments = receiptRows.filter(({ document, issueDate, amount }) =>
@@ -696,7 +703,7 @@ export default function LiveCounter({
     accessShift.current = nextShift
     if (actorScope.current !== scope) {
       setDocuments([])
-      setNextCursor(null)
+      setReceiptPage(null)
       setSelected(null)
       setBasket([])
       setSourceTab(null)
@@ -731,20 +738,25 @@ export default function LiveCounter({
   }, [portal])
   const loadDocuments = useCallback(async (id: string, cursor?: string) => {
     const scope = actorScope.current
+    const request = ++receiptRequest.current
     const data = await api(
       `/api/pos/receipts?branchId=${encodeURIComponent(id)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
     )
-    if (scope !== actorScope.current) return
+    if (scope !== actorScope.current || request !== receiptRequest.current) return
     if (!data || typeof data !== 'object' || !('receipts' in data) || !Array.isArray(data.receipts))
       throw new Error('Could not verify the receipt list.')
     const rows = data.receipts.map((value) => fiscalDocumentSchema.parse(value))
+    if (rows.some((row) => row.branchId !== id))
+      throw new Error('Could not verify the receipt branch.')
     setDocuments((current) =>
       cursor
         ? [...current, ...rows.filter((row) => !current.some((item) => item.id === row.id))]
         : rows
     )
-    setNextCursor(
-      'nextCursor' in data && typeof data.nextCursor === 'string' ? data.nextCursor : null
+    setReceiptPage(
+      'nextCursor' in data && typeof data.nextCursor === 'string'
+        ? { branchId: id, cursor: data.nextCursor }
+        : null
     )
   }, [])
   useEffect(() => {
@@ -767,16 +779,18 @@ export default function LiveCounter({
     async (id: string, cursor?: string) => {
       setReceiptLoading(true)
       setReceiptLoadError('')
+      const request = receiptRequest.current + 1
       try {
         await loadDocuments(id, cursor)
       } catch {
+        if (request !== receiptRequest.current) return
         setReceiptLoadError(
           cursor
             ? 'Older receipts could not load. Try again.'
             : 'Receipts could not refresh. Try again.'
         )
       } finally {
-        setReceiptLoading(false)
+        if (request === receiptRequest.current) setReceiptLoading(false)
       }
     },
     [loadDocuments]
@@ -1417,7 +1431,10 @@ export default function LiveCounter({
                 throw new Error('Save or clear the current basket before signing out.')
               await api('/api/pos/session', 'DELETE')
               setBoot(null)
+              receiptRequest.current++
+              setReceiptLoading(false)
               setDocuments([])
+              setReceiptPage(null)
               setSelected(null)
               setBasket([])
               setSourceTab(null)
@@ -2574,7 +2591,7 @@ export default function LiveCounter({
                     Saved invoices and credit notes for this branch. Reprinting does not create
                     another sale.
                   </p>
-                  {documents.length > 0 && (
+                  {branchDocuments.length > 0 && (
                     <label>
                       Find a loaded receipt
                       <input
@@ -2604,15 +2621,17 @@ export default function LiveCounter({
                     ))}
                     {receiptLoadError && <p role="alert">{receiptLoadError}</p>}
                     {receiptLoading && <p role="status">Loading receipts…</p>}
-                    {!documents.length && !receiptLoadError && !receiptLoading && (
+                    {!branchDocuments.length && !receiptLoadError && !receiptLoading && (
                       <p>No saved receipts yet.</p>
                     )}
-                    {!receiptLoading && documents.length > 0 && visibleDocuments.length === 0 && (
-                      <p role="status">
-                        No loaded receipts match your search.
-                        {nextCursor ? ' Load older receipts to extend the search.' : ''}
-                      </p>
-                    )}
+                    {!receiptLoading &&
+                      branchDocuments.length > 0 &&
+                      visibleDocuments.length === 0 && (
+                        <p role="status">
+                          No loaded receipts match your search.
+                          {nextCursor ? ' Load older receipts to extend the search.' : ''}
+                        </p>
+                      )}
                     {nextCursor && (
                       <button
                         disabled={busy || receiptLoading || !online}
@@ -2623,7 +2642,7 @@ export default function LiveCounter({
                     )}
                   </div>
                   <CustomerReceiptLookup
-                    documents={documents}
+                    documents={branchDocuments}
                     onUseCustomer={(customer) => {
                       setBuyerName(customer.name)
                       setBuyerAddress(customer.address)
