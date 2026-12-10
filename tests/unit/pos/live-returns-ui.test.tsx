@@ -295,3 +295,25 @@ it('keeps the receipt search when loading an older page and opens the matching i
     'QA-INV-0000000002'
   )
 })
+
+it('finds receipts by Dubai issue date and displayed amount', async () => {
+  const fallback = api(() => response({}, 500))
+  const lateInvoice = { ...invoice, issuedAt: '2026-10-15T21:30:00Z' }
+  vi.stubGlobal('fetch', (url: string, options?: RequestInit) =>
+    url.startsWith('/api/pos/receipts?')
+      ? Promise.resolve(response({ receipts: [lateInvoice], nextCursor: null }))
+      : fallback(url, options)
+  )
+  render(<LiveCounter />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Receipts' }))
+  const search = await screen.findByRole('searchbox', { name: 'Find a loaded receipt' })
+  const receiptButton = () => screen.queryByRole('button', { name: /QA-INV-0000000001/ })
+
+  expect(receiptButton()?.querySelector('time')).toHaveTextContent('16/10/2026, 01:30:00 GST')
+  fireEvent.change(search, { target: { value: '15/10/2026' } })
+  expect(receiptButton()).toBeNull()
+  fireEvent.change(search, { target: { value: '16/10/2026' } })
+  expect(receiptButton()).toBeVisible()
+  fireEvent.change(search, { target: { value: 'aed 19.95' } })
+  expect(receiptButton()).toBeVisible()
+})
