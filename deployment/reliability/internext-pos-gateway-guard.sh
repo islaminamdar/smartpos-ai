@@ -9,7 +9,8 @@ health_url=http://127.0.0.1:3046/api/pos/health
 
 mkdir -p "$state_dir"
 
-if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 "$health_url" | grep -q '"status":"ok"'; then
+if response=$(curl --fail --silent --show-error --connect-timeout 2 --max-time 5 "$health_url") &&
+  grep -q '"status":"ok"' <<<"$response"; then
   rm -f "$failure_file"
   exit 0
 fi
@@ -27,11 +28,14 @@ if (( failures < 2 )); then
   exit 0
 fi
 
-if ! systemctl is-active --quiet container-internext-pos-auth.service ||
-  ! systemctl is-active --quiet container-internext-pos-rest.service; then
-  logger -t internext-pos-gateway-guard "POS dependencies are not ready; gateway recovery deferred"
-  exit 0
-fi
+for dependency in auth rest; do
+  unit="container-internext-pos-$dependency.service"
+  state=$(systemctl is-active "$unit") || true
+  if [[ "$state" != active ]]; then
+    logger -t internext-pos-gateway-guard "Gateway recovery deferred: $unit is ${state:-unknown}"
+    exit 0
+  fi
+done
 
 if systemctl is-active --quiet container-internext-pos-gateway.service; then
   logger -t internext-pos-gateway-guard "POS readiness stayed down; restarting gateway"
