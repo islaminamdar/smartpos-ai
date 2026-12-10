@@ -39,3 +39,12 @@ order after operator approval:
 
 Record the observed service states and health responses. Treat deployment
 of a new release as a separate operation.
+
+Server1's 2026-12-09 journal shows systemd stopping REST before restarting
+its database dependency. The database started again, while REST stayed
+stopped despite its process restart policy. The REST
+`dependency-restart.conf` candidate makes database restarts propagate to
+REST, with REST starting after the database unit. The existing gateway
+dependency then propagates the REST restart to the gateway. Test this chain
+on an isolated stack before enabling the drop-in on Server1. A deliberate
+database stop should leave dependent services stopped.
