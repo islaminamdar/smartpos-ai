@@ -39,6 +39,7 @@ import androidx.activity.OnBackPressedCallback;
 /** Online-only counter shell. No JavaScript interface, local sales database, or offline issuer. */
 public final class CounterActivity extends ComponentActivity {
     private WebView web;
+    private int pageGeneration;
     private FrameLayout page;
     private LinearLayout unavailable;
     private TextView unavailableTitle;
@@ -167,6 +168,7 @@ public final class CounterActivity extends ComponentActivity {
                 return blockUntrustedNavigation(url);
             }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                pageGeneration++;
                 pageReady = false;
                 pageFailed = false;
                 print.setEnabled(false);
@@ -180,6 +182,17 @@ public final class CounterActivity extends ComponentActivity {
                 pageReady = !pageFailed && CounterOrigin.allowed(url);
                 CookieManager.getInstance().flush();
                 updateConnection();
+                int generation = pageGeneration;
+                if (pageReady) view.postDelayed(() -> {
+                    if (web != view || !pageReady || pageGeneration != generation
+                            || !CounterOrigin.allowed(view.getUrl())) return;
+                    view.evaluateJavascript("document.querySelector('[data-counter-opening]') !== null", result -> {
+                        if ("true".equals(result) && web == view && pageReady && pageGeneration == generation) {
+                            failPage("Counter is taking too long to open",
+                                    "Check the connection and use Reload. If this keeps happening, update Android System WebView or ask your manager for help.");
+                        }
+                    });
+                }, 30000);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) failPage("Counter could not load",

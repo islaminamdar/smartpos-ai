@@ -1257,7 +1257,7 @@ export default function LiveCounter({
   if (loading)
     return (
       <main className="lc-app lc-centre" data-counter-update-ready="false">
-        <p role="status">Opening your counter…</p>
+        <p role="status" data-counter-opening="">Opening your counter…</p>
       </main>
     )
   if (needsLogin)
