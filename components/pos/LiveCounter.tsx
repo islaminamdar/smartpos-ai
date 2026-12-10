@@ -1238,13 +1238,30 @@ export default function LiveCounter({
     const form = event.currentTarget
     const values = new FormData(form)
     void run(async () => {
-      await api('/api/pos/session', 'POST', {
-        email: String(values.get('email')).trim(),
-        password: String(values.get('password')),
-      })
+      try {
+        await api('/api/pos/session', 'POST', {
+          email: String(values.get('email')).trim(),
+          password: String(values.get('password')),
+        })
+      } catch (failure) {
+        if (!(failure instanceof ApiError))
+          throw new Error('Could not reach sign-in. Check your connection and try again.')
+        if (failure.code === 'invalid_credentials')
+          throw new Error('Check your email and password and try again.')
+        throw failure
+      }
       form.reset()
-      await refresh()
       setNeedsLogin(false)
+      try {
+        await refresh()
+      } catch (failure) {
+        if (failure instanceof ApiError && failure.status === 401) {
+          setNeedsLogin(true)
+          setError('Your session did not start. Please sign in again.')
+        } else {
+          setError(counterStartupError(failure))
+        }
+      }
     })
   }
   const updateReady = counterUpdateReady({

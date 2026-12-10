@@ -604,3 +604,33 @@ it('keeps startup guidance through a failed retry and returns to sign-in when re
   fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeVisible()
 })
+
+it('retries setup without asking for the password again after sign-in succeeds', async () => {
+  let bootstrapAttempts = 0
+  let signIns = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, options?: RequestInit) => {
+      if (url === '/api/pos/session' && options?.method === 'POST') {
+        signIns++
+        return response({})
+      }
+      if (url === '/api/pos/bootstrap') {
+        bootstrapAttempts++
+        if (bootstrapAttempts === 1) return response({}, 401)
+        if (bootstrapAttempts === 2) throw new Error('network unavailable')
+        return response(boot)
+      }
+      return response({})
+    })
+  )
+  render(<LiveCounter />)
+  const signIn = await screen.findByRole('button', { name: 'Sign in' })
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'staff@example.com' } })
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'sample-password' } })
+  fireEvent.click(signIn)
+  await screen.findByText('Could not open the counter. Check your connection and try again.')
+  fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+  expect(await screen.findByRole('button', { name: /Test tea/ })).toBeVisible()
+  expect(signIns).toBe(1)
+})
