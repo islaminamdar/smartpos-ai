@@ -433,6 +433,7 @@ for (const mode of ['unsent', 'stale', 'unavailable'] as const) {
     fireEvent.click(save)
     const pay = screen.getByRole('button', { name: 'Save sale · AED 5.00' })
     await waitFor(() => expect(pay).toBeEnabled())
+    expect(screen.queryByText(/Check Kitchen preparation for this saved order/)).toBeNull()
     // Another counter changes the kitchen after the displayed status was read.
     kitchenMode = mode
     fireEvent.click(pay)
@@ -458,6 +459,9 @@ it('disables payment for saved kitchen changes that have not been dispatched', a
     'Saved changes have not reached the kitchen. Send them before taking payment.'
   )
   expect(screen.getByRole('button', { name: 'Save sale · AED 5.00' })).toBeDisabled()
+  expect(
+    screen.getByText('Check Kitchen preparation for this saved order before taking payment.')
+  ).toBeVisible()
   expect(sent).toBeNull()
 })
 
