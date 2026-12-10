@@ -2469,6 +2469,14 @@ export default function LiveCounter({
                     {busy ? 'Waiting for confirmation…' : `Save sale · ${currency(total)}`}
                   </button>
                   {!shift && <button onClick={() => setView('shift')}>Go to shift</button>}
+                  {shift && total > 0 && !busy && !online && (
+                    <p className="lc-warning">Reconnect to save this sale.</p>
+                  )}
+                  {shift && total > 0 && online && !requiresOrderSave && !kitchenPaymentReady && (
+                    <p className="lc-warning">
+                      Check Kitchen preparation for this saved order before taking payment.
+                    </p>
+                  )}
                   <p className="lc-help">
                     An invoice appears only after the server confirms the sale.
                   </p>
