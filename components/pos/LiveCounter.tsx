@@ -2475,6 +2475,7 @@ export default function LiveCounter({
                     className="lc-primary"
                     disabled={
                       invalidBuyerInput ||
+                      (cashDifference !== null && cashDifference < 0) ||
                       !mayWrite ||
                       !kitchenPaymentReady ||
                       !shift ||
