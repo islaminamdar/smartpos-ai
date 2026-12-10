@@ -75,9 +75,58 @@ public final class CounterUpdateTest {
         }
     }
 
+    @Test public void failedAutomaticCheckRetriesWithoutTapping() throws Exception {
+        java.util.concurrent.atomic.AtomicLong failedAt = new java.util.concurrent.atomic.AtomicLong();
+        AtomicInteger requests = new AtomicInteger();
+        AtomicReference<CounterUpdater> updater = new AtomicReference<>();
+        AtomicReference<TextView> status = new AtomicReference<>();
+        UpdateRelease release = parse(metadata());
+        try (ActivityScenario<CounterActivity> scenario = ActivityScenario.launch(CounterActivity.class)) {
+            scenario.onActivity(activity -> {
+                try {
+                    java.lang.reflect.Field owner = CounterActivity.class.getDeclaredField("updater");
+                    owner.setAccessible(true);
+                    ((CounterUpdater) owner.get(activity)).destroy();
+                    owner.set(activity, null);
+                } catch (ReflectiveOperationException error) {
+                    throw new AssertionError(error);
+                }
+                android.content.SharedPreferences prefs = activity.getSharedPreferences("counter-updates", 0);
+                prefs.edit().remove("lastCheck").commit();
+                TextView label = new TextView(activity);
+                status.set(label);
+                CounterUpdater retrying = new CounterUpdater(activity, label, new Button(activity),
+                        ignored -> fail("Automatic retry must not begin installation"),
+                        () -> new UpdateTransport(activity) {
+                            @Override UpdateRelease fetchRelease() throws Exception {
+                                if (requests.incrementAndGet() == 1) {
+                                    failedAt.set(android.os.SystemClock.elapsedRealtime());
+                                    throw new java.io.IOException("offline");
+                                }
+                                return release;
+                            }
+                            @Override long installedVersion() { return 2; }
+                        });
+                updater.set(retrying);
+                retrying.resume();
+            });
+            try {
+                waitUntil(() -> status.get().getText().toString().contains("unavailable"));
+                waitUntil(() -> status.get().getText().toString().equals("Version 1.2.0 available"), 500);
+                assertEquals(2, requests.get());
+                assertTrue(android.os.SystemClock.elapsedRealtime() - failedAt.get() >= 15000);
+            } finally {
+                scenario.onActivity(activity -> updater.get().destroy());
+            }
+        }
+    }
+
     private interface Check { boolean ready(); }
     private void waitUntil(Check check) throws Exception {
-        for (int attempt = 0; attempt < 100; attempt++) {
+        waitUntil(check, 100);
+    }
+    private void waitUntil(Check check, int attempts) throws Exception {
+        for (int attempt = 0; attempt < attempts; attempt++) {
             AtomicReference<Boolean> ready = new AtomicReference<>(false);
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> ready.set(check.ready()));
             if (ready.get()) return;

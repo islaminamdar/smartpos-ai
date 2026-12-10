@@ -74,7 +74,7 @@ final class CounterUpdater {
         foreground = true;
         if (!busy && available == null) check(false);
         timer.removeCallbacks(periodicCheck);
-        long sinceCheck = Math.max(0, System.currentTimeMillis() - preferences.getLong("lastCheck", 0));
+        long sinceCheck = Math.max(0, System.currentTimeMillis() - preferences.getLong("lastCheck", System.currentTimeMillis()));
         timer.postDelayed(periodicCheck, Math.max(1000, 6 * 60 * 60 * 1000L - sinceCheck));
     }
 
