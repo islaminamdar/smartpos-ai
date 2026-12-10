@@ -569,3 +569,15 @@ it('ignores a late orders refresh after the connection is lost', async () => {
   fireEvent(window, new Event('online'))
   await waitFor(() => expect(screen.queryByText(/Last confirmed view/)).toBeNull())
 })
+
+it('shows cash still due and change against the cash portion of a split sale', async () => {
+  await start()
+  const cash = screen.getByLabelText('Cash received (AED)')
+  fireEvent.change(cash, { target: { value: '4' } })
+  expect(screen.getByText('Cash still due: AED 1.00')).toBeVisible()
+  fireEvent.click(screen.getByRole('radio', { name: 'Cash + card' }))
+  fireEvent.change(screen.getByLabelText('Card amount (AED)'), { target: { value: '3' } })
+  fireEvent.change(cash, { target: { value: '5' } })
+  expect(screen.getByText('Change due: AED 3.00')).toBeVisible()
+  expect(sent).toBeNull()
+})
