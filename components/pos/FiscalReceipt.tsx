@@ -4,6 +4,10 @@ import { matchingMerchantBranding, type MerchantBranding } from '@/lib/pos/brand
 import { formatFils } from '@/lib/pos/money'
 import type { FiscalDocument } from '@/lib/pos/server/documents'
 
+export function formatReceiptDate(value: string) {
+  return new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', hour12: false })
+}
+
 export default function FiscalReceipt({
   document: bill,
   branding,
@@ -24,8 +28,6 @@ export default function FiscalReceipt({
       : bill.schemaVersion === 3
         ? bill.originalOffer
         : null
-  const date = (value: string) =>
-    new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', hour12: false })
   return (
     <article className="lc-receipt" aria-label={credit ? 'Tax credit note' : 'Tax invoice'}>
       <header>
@@ -54,7 +56,7 @@ export default function FiscalReceipt({
         <p>
           <strong>{bill.documentNumber}</strong>
           <br />
-          {date(bill.issuedAt)} GST
+          {formatReceiptDate(bill.issuedAt)} GST
           <br />
           {bill.serviceType.replace('_', '-')}
         </p>
@@ -78,7 +80,7 @@ export default function FiscalReceipt({
           <p>
             Original invoice: {bill.originalInvoice.documentNumber}
             <br />
-            Issued: {date(bill.originalInvoice.issuedAt)} GST
+            Issued: {formatReceiptDate(bill.originalInvoice.issuedAt)} GST
           </p>
         </section>
       )}
@@ -107,7 +109,9 @@ export default function FiscalReceipt({
             <tr key={line.lineNumber}>
               <td>
                 {line.name}
-                {line.modifiers?.length ? <small>Kitchen: {line.modifiers.join(' · ')}</small> : null}
+                {line.modifiers?.length ? (
+                  <small>Kitchen: {line.modifiers.join(' · ')}</small>
+                ) : null}
                 <small>
                   {line.quantityMilli / 1000}
                   {line.unit === 'kg' ? ' kg' : ` ${line.unit}`}

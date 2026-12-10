@@ -21,7 +21,7 @@ import {
   savePendingRequest,
   type PendingOnlineRequest,
 } from '@/lib/pos/online-journal'
-import FiscalReceipt from './FiscalReceipt'
+import FiscalReceipt, { formatReceiptDate } from './FiscalReceipt'
 import CustomerReceiptLookup from './customer/CustomerReceiptLookup'
 import TapChoices from './TapChoices'
 import MerchantIdentity from './branding/MerchantIdentity'
@@ -311,7 +311,11 @@ export default function LiveCounter({
     ['refund.full', 'refund.items'].includes(pendingCommand.data.command.type)
   const receiptQuery = receiptSearch.trim().toLowerCase()
   const visibleDocuments = documents.filter((document) =>
-    document.documentNumber.toLowerCase().includes(receiptQuery)
+    [
+      document.documentNumber,
+      formatReceiptDate(document.issuedAt),
+      currency(document.totals.grossFils),
+    ].some((value) => value.toLowerCase().includes(receiptQuery))
   )
   const products = boot?.catalogue.filter((item) => item.branchId === branchId) ?? []
   const favouritesKey = favouritesStorageKey(boot?.userId, branchId)
@@ -2568,7 +2572,7 @@ export default function LiveCounter({
                       Find a loaded receipt
                       <input
                         type="search"
-                        placeholder="Invoice or credit note number"
+                        placeholder="Number, date (DD/MM/YYYY) or amount"
                         value={receiptSearch}
                         onChange={(event) => setReceiptSearch(event.target.value)}
                       />
@@ -2588,6 +2592,9 @@ export default function LiveCounter({
                           {document.kind === 'tax_credit_note' ? 'Credit note' : 'Invoice'} ·{' '}
                           {currency(document.totals.grossFils)}
                         </span>
+                        <time dateTime={document.issuedAt}>
+                          {formatReceiptDate(document.issuedAt)} GST
+                        </time>
                       </button>
                     ))}
                     {receiptLoadError && <p role="alert">{receiptLoadError}</p>}
@@ -2597,7 +2604,7 @@ export default function LiveCounter({
                     )}
                     {!receiptLoading && documents.length > 0 && visibleDocuments.length === 0 && (
                       <p role="status">
-                        No loaded receipts match that number.
+                        No loaded receipts match your search.
                         {nextCursor ? ' Load older receipts to extend the search.' : ''}
                       </p>
                     )}
