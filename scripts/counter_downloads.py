@@ -49,7 +49,7 @@ def validate_manifest(manifest):
     version = manifest['version']
     if not isinstance(version, str) or not re.fullmatch(r'(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})', version):
         raise ValueError('Invalid version')
-    for name, lower, upper in [('versionCode', 1, 2100000000), ('minSdk', 26, 100), ('apkBytes', 1, MAX_APK_BYTES)]:
+    for name, lower, upper in [('versionCode', 1, 2100000000), ('minSdk', 25, 100), ('apkBytes', 1, MAX_APK_BYTES)]:
         if type(manifest[name]) is not int or not lower <= manifest[name] <= upper:
             raise ValueError('Invalid ' + name)
     if manifest['applicationId'] != APPLICATION_ID or manifest['name'] != 'Internext Counter':

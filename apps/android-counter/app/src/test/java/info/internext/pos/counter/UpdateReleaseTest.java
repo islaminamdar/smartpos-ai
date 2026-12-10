@@ -34,7 +34,7 @@ public final class UpdateReleaseTest {
         assertThrows(IllegalArgumentException.class, () -> new UpdateRelease(2, UpdateRelease.APPLICATION_ID, 2, "1.1.0", 26, URL, HASH, 1000, ""));
         assertThrows(IllegalArgumentException.class, () -> new UpdateRelease(1, "other", 2, "1.1.0", 26, URL, HASH, 1000, ""));
         assertThrows(IllegalArgumentException.class, () -> new UpdateRelease(1, UpdateRelease.APPLICATION_ID, 0, "1.1.0", 26, URL, HASH, 1000, ""));
-        assertThrows(IllegalArgumentException.class, () -> new UpdateRelease(1, UpdateRelease.APPLICATION_ID, 2, "1.1.0", 25, URL, HASH, 1000, ""));
+        assertThrows(IllegalArgumentException.class, () -> new UpdateRelease(1, UpdateRelease.APPLICATION_ID, 2, "1.1.0", 24, URL, HASH, 1000, ""));
         assertThrows(IllegalArgumentException.class, () -> new UpdateRelease(1, UpdateRelease.APPLICATION_ID, 2, "1.1.0", 26, URL, HASH, 1000, "x".repeat(2001)));
     }
     private void verify(String packageName, long versionCode, String version, int minSdk, int deviceSdk,

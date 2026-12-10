@@ -193,7 +193,8 @@ final class CounterUpdater {
 
     private void install() {
         if (!foreground || busy || ready == null || available == null) return;
-        if (!activity.getPackageManager().canRequestPackageInstalls()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !activity.getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(activity).setTitle("Allow Internext updates")
                     .setMessage("In Android settings, allow this app to install updates. Return here and tap Install update. You will still confirm each installation.")
                     .setNegativeButton("Later", null)

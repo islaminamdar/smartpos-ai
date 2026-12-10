@@ -60,7 +60,7 @@ class ContractTests(unittest.TestCase):
 
     def test_malformed_release_rejected(self):
         changes = [('versionCode', True), ('versionCode', 0), ('versionCode', 2100000001),
-                   ('minSdk', 25), ('apkBytes', contract.MAX_APK_BYTES + 1),
+                   ('minSdk', 24), ('apkBytes', contract.MAX_APK_BYTES + 1),
                    ('applicationId', 'other'), ('signingCertificateSha256', '0' * 64),
                    ('sha256', '0' * 63), ('sourceCommit', '../file'), ('offlineSalesEnabled', 0),
                    ('download', 'https://attacker.example/update.apk'), ('version', '../x'),

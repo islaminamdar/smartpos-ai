@@ -37,7 +37,7 @@ def verify_apk(apk, build_tools):
         raise ValueError('Refusing a debuggable APK')
     # This distribution channel currently supports Android 8.0+. Any minimum
     # version change needs a deliberate landing-page/support contract change.
-    if int(minimum.group(1)) != 26:
+    if int(minimum.group(1)) not in (25, 26):
         raise ValueError('Unexpected minimum SDK; review Android support before publishing')
     if int(package.group(2)) < 2 or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', package.group(3)) or tuple(map(int, package.group(3).split('.'))) < (1, 1, 0):
         raise ValueError('This landing page requires the updater-capable release, version 1.1.0/code 2 or newer')
@@ -74,7 +74,7 @@ def prepare(apk, output, source_commit, web_release, build_tools, notes):
         metadata = verify_apk(frozen, build_tools)
         manifest = {
             'schemaVersion': 1, 'name': 'Internext Counter', **metadata,
-            'minimumAndroid': '8.0', 'mode': 'online', 'offlineSalesEnabled': False,
+            'minimumAndroid': {25: '7.1', 26: '8.0'}[metadata['minSdk']], 'mode': 'online', 'offlineSalesEnabled': False,
             'sha256': digest(frozen), 'apkBytes': frozen.stat().st_size,
             'sourceCommit': source_commit, 'webRelease': web_release,
             'preparedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -84,7 +84,7 @@ def prepare(apk, output, source_commit, web_release, build_tools, notes):
         validate_manifest(manifest)
         frozen.rename(temporary / apk_name(manifest))
         template = (ROOT / 'deployment/android-counter-downloads.html').read_text(encoding='utf-8')
-        rendered = template.replace('{{VERSION}}', html.escape(manifest['version'])).replace('{{APK_NAME}}', html.escape(apk_name(manifest)))
+        rendered = template.replace('{{MINIMUM_ANDROID}}', html.escape(manifest['minimumAndroid'])).replace('{{VERSION}}', html.escape(manifest['version'])).replace('{{APK_NAME}}', html.escape(apk_name(manifest)))
         if '{{' in rendered:
             raise ValueError('Unresolved landing-page template placeholder')
         (temporary / 'index.html').write_text(rendered, encoding='utf-8')

@@ -22,7 +22,7 @@ final class UpdateRelease {
         if (schemaVersion != 1 || !APPLICATION_ID.equals(applicationId)
                 || versionCode <= 0 || versionCode > 2100000000L
                 || version == null || !version.matches("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")
-                || minSdk < 26 || minSdk > 100
+                || minSdk < 25 || minSdk > 100
                 || !("https://pos.internext.info/downloads/internext-pos-counter-" + version + ".apk").equals(download)
                 || sha256 == null || !sha256.matches("[a-f0-9]{64}")
                 || apkBytes <= 0 || apkBytes > MAX_APK_BYTES
