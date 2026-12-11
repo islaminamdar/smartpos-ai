@@ -12,7 +12,7 @@ The deployed runtime uses a standalone build, a dedicated service user, a loopba
 
 ## Package and verify
 
-Build with `POS_PUBLIC_RELEASE_ONLY=true pnpm build`, run tests, review/commit changes, then run `node scripts/package-pos-release.mjs /absolute/new/release-directory`. Transfer that directory over SSH using the verified hosting plan. Do not publish the source repository or environment files as the document root.
+Build with `POS_PUBLIC_RELEASE_ONLY=true pnpm build`, run tests, review/commit changes, then run `node scripts/package-pos-release.mjs /absolute/new/release-directory`. Verify the packaged files from inside the release directory with `sha256sum --strict --check SHA256SUMS`. Transfer the entire artifact, including `release.json` and `SHA256SUMS`, over SSH into a unique private staging directory under `/home/inxadmin/.internext-staging/`, not shared `/tmp`. Before switching the live release, verify the manifest again in the installed release directory. The daily POS backup requires both files. Do not publish the source repository or environment files as the document root.
 
 Before switching the current-release symlink, verify the artifact's source commit and file hashes. Keep the prior release for rollback. Confirm the loopback health response, HTTPS domain, static assets, homepage, training checkout and browser offline reload. Verify POST to public pages, legacy endpoints, financial APIs and image optimizer cannot bypass the initial release restriction. Confirm the existing apex site remains available.
 

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import { cp, mkdir, readFile, readdir, realpath, lstat, writeFile } from 'node:fs/promises'
 import { resolve, relative, join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -14,7 +16,7 @@ await cp(join(root, '.next/standalone'), destination, {
 })
 await cp(join(root, '.next/static'), join(destination, '.next/static'), { recursive: true })
 await cp(join(root, 'public'), join(destination, 'public'), { recursive: true })
-let files = 0
+const regularFiles = []
 async function verify(directory) {
   for (const name of await readdir(directory)) {
     const path = join(directory, name)
@@ -33,7 +35,8 @@ async function verify(directory) {
       if (target !== destination && !target.startsWith(destination + '/'))
         throw new Error(`Release symlink escapes artifact: ${relative(destination, path)}`)
     } else if (stat.isDirectory()) await verify(path)
-    else files++
+    else if (stat.isFile()) regularFiles.push(relative(destination, path))
+    else throw new Error(`Unexpected release entry type: ${relative(destination, path)}`)
   }
 }
 await verify(destination)
@@ -54,7 +57,17 @@ const metadata = {
   mode: 'gated_pos',
   liveSalesEnabled: 'runtime_configuration',
   offlineLiveSalesEnabled: false,
-  files,
+  files: regularFiles.length,
 }
-await writeFile(join(destination, 'release.json'), JSON.stringify(metadata, null, 2) + '\n')
+await writeFile(join(destination, 'release.json'), JSON.stringify(metadata, null, 2) + '\n', { flag: 'wx' })
+
+// The production backup requires this GNU sha256sum-compatible manifest.
+const checksums = []
+for (const name of [...regularFiles, 'release.json'].sort()) {
+  if (/[\\\r\n]/.test(name)) throw new Error(`Unsupported checksum path: ${JSON.stringify(name)}`)
+  const hash = createHash('sha256')
+  for await (const data of createReadStream(join(destination, name))) hash.update(data)
+  checksums.push(`${hash.digest('hex')}  ./${name}`)
+}
+await writeFile(join(destination, 'SHA256SUMS'), checksums.join('\n') + '\n', { flag: 'wx' })
 console.log(JSON.stringify({ destination, ...metadata }))
